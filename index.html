@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario de Intereses Vocacionales de Thurstone - UCYT</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para el Perfil Vocacional -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --brand-burgundy: #612523;
+            --brand-burgundy-dark: #401413;
+            --brand-burgundy-light: #7a302e;
+            --brand-gold: #d4af37;
+            --brand-gold-light: #f3e5ab;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #4a1817 0%, #612523 50%, #360f0e 100%);
+            background-attachment: fixed;
+            color: #1e293b;
+        }
+
+        /* Marca de agua central fija con el logo UCYT desde Google Drive */
+        .ucyt-watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85vmin;
+            height: 85vmin;
+            max-width: 650px;
+            max-height: 650px;
+            background-image: url('https://lh3.googleusercontent.com/d/1bFN-AvGaPZMEkNV64akEA6m9OIBEgjt9');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 0;
+            filter: grayscale(20%) drop-shadow(0 0 20px rgba(0,0,0,0.5));
+        }
+
+        /* Resplandor y efectos para el emblema institucional del Logo */
+        .ucyt-logo-card {
+            background: linear-gradient(135deg, #ffffff 0%, #fffbf0 100%);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.25), 0 4px 15px rgba(97, 37, 35, 0.2);
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .ucyt-logo-card:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 0 28px rgba(212, 175, 55, 0.45), 0 8px 22px rgba(97, 37, 35, 0.3);
+        }
+
+        /* Botones de Selección Estilizados Minimalistas */
+        .circle-select {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1.5px solid #cbd5e1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #475569;
+            background-color: #ffffff;
+            user-select: none;
+        }
+        .circle-select:hover {
+            border-color: var(--brand-burgundy);
+            color: var(--brand-burgundy);
+            background-color: #fcf5f5;
+            transform: translateY(-1px);
+        }
+        .circle-select.selected {
+            border-color: var(--brand-burgundy);
+            background-color: var(--brand-burgundy);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(97, 37, 35, 0.35);
+        }
+
+        .x-select {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1.5px solid #cbd5e1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 800;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            background-color: #ffffff;
+            user-select: none;
+        }
+        .x-select:hover {
+            border-color: #dc2626;
+            color: #dc2626;
+            background-color: #fef2f2;
+            transform: translateY(-1px);
+        }
+        .x-select.selected {
+            border-color: #dc2626;
+            background-color: #dc2626;
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(220, 38, 38, 0.35);
+        }
+
+        /* Scrollbar personalizado para la matriz */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @media print {
+            body { 
+                background: white !important; 
+                color: #000 !important;
+            }
+            .ucyt-watermark, .no-print { 
+                display: none !important; 
+            }
+            .print-only { 
+                display: block !important; 
+            }
+            .shadow-2xl, .shadow-xl, .shadow-md, .shadow-sm { 
+                box-shadow: none !important; 
+            }
+            .bg-white\/95, .bg-white {
+                background: white !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between relative selection:bg-amber-200 selection:text-red-950">
+
+    <!-- Marca de Agua Fija Central con Escudo Institucional -->
+    <div class="ucyt-watermark" aria-hidden="true"></div>
+
+    <!-- Header Institucional UCYT Elegante -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-amber-900/20 sticky top-0 z-50 no-print shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-24 sm:h-22 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="relative group cursor-pointer">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-amber-400 via-[#612523] to-amber-500 rounded-2xl blur-sm opacity-60 group-hover:opacity-100 transition duration-500"></div>
+                    <div class="ucyt-logo-card relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl p-1.5 flex items-center justify-center border-2 border-amber-400/60 overflow-hidden">
+                        <img 
+                            src="https://lh3.googleusercontent.com/d/1bFN-AvGaPZMEkNV64akEA6m9OIBEgjt9" 
+                            alt="Logo UCYT" 
+                            class="w-full h-full object-contain rounded-xl drop-shadow-sm" 
+                            onerror="this.onerror=null; this.src='https://drive.google.com/thumbnail?id=1bFN-AvGaPZMEkNV64akEA6m9OIBEgjt9&sz=w400';"
+                        >
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-snug text-[#612523] drop-shadow-xs">Universidad Nicaragüense de Ciencia y Tecnología</h1>
+                    <div class="flex items-center space-x-2 mt-0.5">
+                        <span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+                        <p class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-amber-800">UCYT • Inventario de Intereses Thurstone</p>
+                    </div>
+                </div>
+            </div>
+            <div class="hidden md:flex items-center space-x-2 text-xs font-semibold text-slate-700 bg-gradient-to-r from-amber-500/10 to-red-900/10 px-4 py-2 rounded-full border border-amber-500/30 shadow-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
+                <span class="text-[#612523] font-bold">Plataforma Vocacional Institucional</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow relative z-10">
+
+        <!-- PASO 1: Datos Generales -->
+        <section id="step-1" class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-6 sm:p-10 max-w-3xl mx-auto">
+            <div class="mb-8 border-b border-slate-100 pb-5 flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-extrabold text-[#612523] uppercase tracking-wider bg-red-50 px-3 py-1 rounded-full border border-red-100">Paso 1 de 4</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">Datos Generales del Estudiante</h2>
+                    <p class="text-sm text-slate-500 mt-1">Ingrese su información personal y académica antes de iniciar la evaluación.</p>
+                </div>
+            </div>
+
+            <form id="form-datos" class="space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nombre Completo</label>
+                        <input type="text" id="nombre" required placeholder="Ej: María José Rodríguez Pérez" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] focus:border-transparent text-sm bg-slate-50/50 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Sexo</label>
+                        <select id="sexo" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] text-sm bg-slate-50/50 transition-all">
+                            <option value="Femenino">Femenino</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Edad</label>
+                        <input type="number" id="edad" min="10" max="99" required placeholder="Ej: 17" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] text-sm bg-slate-50/50 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Fecha de Nacimiento</label>
+                        <input type="date" id="fecha_nac" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] text-sm bg-slate-50/50 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Profesión del Padre</label>
+                        <input type="text" id="prof_padre" placeholder="Opcional" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] text-sm bg-slate-50/50 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Profesión de la Madre</label>
+                        <input type="text" id="prof_madre" placeholder="Opcional" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] text-sm bg-slate-50/50 transition-all">
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-5 mt-4">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">¿Desea continuar estudiando al terminar sus estudios actuales?</label>
+                    <div class="flex items-center space-x-8 mb-4">
+                        <label class="flex items-center text-sm font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="seguir_estudiando" value="Si" checked class="w-4 h-4 text-[#612523] focus:ring-[#612523] mr-2"> Sí
+                        </label>
+                        <label class="flex items-center text-sm font-semibold text-slate-700 cursor-pointer">
+                            <input type="radio" name="seguir_estudiando" value="No" class="w-4 h-4 text-[#612523] focus:ring-[#612523] mr-2"> No
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">¿Qué carrera o curso escogerá?</label>
+                            <input type="text" id="curso_escogido" placeholder="Ej: Contador, Ingeniería en sistemas, Derecho..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] text-sm bg-slate-50/50 transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">¿Por qué?</label>
+                            <input type="text" id="porque_estudio" placeholder="Motivación principal" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#612523] text-sm bg-slate-50/50 transition-all">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-6">
+                    <button type="button" onclick="irInstrucciones()" class="bg-gradient-to-r from-[#612523] to-[#401413] hover:from-[#7a302e] hover:to-[#501918] text-white font-bold px-8 py-3.5 rounded-xl text-sm transition-all shadow-lg hover:shadow-xl flex items-center space-x-2">
+                        <span>Continuar a Instrucciones</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- PASO 2: Instrucciones Didácticas -->
+        <section id="step-2" class="hidden bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-6 sm:p-10 max-w-4xl mx-auto">
+            <div class="mb-6 border-b border-slate-100 pb-5">
+                <span class="text-xs font-extrabold text-[#612523] uppercase tracking-wider bg-red-50 px-3 py-1 rounded-full border border-red-100">Paso 2 de 4</span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">Metodología e Instrucciones</h2>
+                <p class="text-sm text-slate-500 mt-1">Conozca cómo realizar sus elecciones profesionales en el inventario.</p>
+            </div>
+
+            <div class="space-y-6 text-sm text-slate-700 leading-relaxed">
+                <div class="bg-gradient-to-r from-red-50 to-amber-50/50 p-5 rounded-2xl border border-red-100/80">
+                    <p class="font-bold text-[#612523] text-base mb-2">Instrucciones Generales:</p>
+                    <p class="text-slate-700">En cada casilla de la matriz encontrará un par de profesiones para comparar. Seleccione según sus preferencias vocacionales genuinas:</p>
+                    <ul class="list-disc pl-5 space-y-2 text-slate-700 mt-3 font-medium">
+                        <li>Haga clic en la letra <strong class="text-[#612523] font-bold">a</strong> si prefiere la primera profesión de la casilla.</li>
+                        <li>Haga clic en la letra <strong class="text-[#612523] font-bold">b</strong> si prefiere la segunda profesión.</li>
+                        <li>Marque <strong class="text-[#612523] font-bold">ambas letras (a y b)</strong> si le agradan por igual ambas profesiones.</li>
+                        <li>Marque la <strong class="text-red-600 font-bold">X</strong> si no le gusta ninguna de las dos opciones del par.</li>
+                    </ul>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl border border-slate-200/80 flex items-center space-x-4 bg-white shadow-sm">
+                        <div class="flex space-x-2">
+                            <span class="circle-select selected">a</span>
+                            <span class="circle-select">b</span>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-xs">Prefiere la primera opción</p>
+                            <p class="text-xs text-slate-500">Ej: Contador vs ingeniero (Selecciona Contador)</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200/80 flex items-center space-x-4 bg-white shadow-sm">
+                        <div class="flex space-x-2">
+                            <span class="circle-select">a</span>
+                            <span class="circle-select selected">b</span>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-xs">Prefiere la segunda opción</p>
+                            <p class="text-xs text-slate-500">Ej: Abogado vs Ingeniero (Selecciona Ingeniero)</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200/80 flex items-center space-x-4 bg-white shadow-sm">
+                        <div class="flex space-x-2">
+                            <span class="circle-select selected">a</span>
+                            <span class="circle-select selected">b</span>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-xs">Le agradan ambas opciones</p>
+                            <p class="text-xs text-slate-500">Ej: Abogado y Diplomatico</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200/80 flex items-center space-x-4 bg-white shadow-sm">
+                        <div class="flex items-center space-x-2">
+                            <span class="x-select selected">X</span>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-xs">No le disgusta o prefiere ninguna</p>
+                            <p class="text-xs text-slate-500">Ej: Abogado ni Contador</p>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-500 italic text-center bg-slate-100/70 p-3 rounded-xl border border-slate-200">Nota importante: Piense únicamente en el interés que le despierta la actividad profesional, sin tomar en cuenta el nivel económico o el prestigio social.</p>
+            </div>
+
+            <div class="flex justify-between pt-6 mt-6 border-t border-slate-100">
+                <button type="button" onclick="volverPaso(1)" class="px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-all">Volver</button>
+                <button type="button" onclick="iniciarCuestionario()" class="bg-gradient-to-r from-[#612523] to-[#401413] hover:from-[#7a302e] hover:to-[#501918] text-white font-bold px-8 py-3 rounded-xl text-sm transition-all shadow-lg hover:shadow-xl flex items-center space-x-2">
+                    <span>Iniciar Cuestionario</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- PASO 3: Cuestionario Matriz Horizontal Thurstone -->
+        <section id="step-3" class="hidden bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-4 sm:p-8 max-w-7xl mx-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 border-b border-slate-100 pb-5 gap-4">
+                <div>
+                    <span class="text-xs font-extrabold text-[#612523] uppercase tracking-wider bg-red-50 px-3 py-1 rounded-full border border-red-100">Paso 3 de 4</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">Matriz de Elección Vocacional</h2>
+                    <p class="text-sm text-slate-500 mt-1">Seleccione su opción preferida en cada par de profesiones cruzadas.</p>
+                </div>
+                <div class="flex items-center space-x-3 bg-gradient-to-r from-red-50 to-amber-50 px-5 py-2.5 rounded-2xl border border-red-100/80">
+                    <span class="text-xs font-bold text-[#612523] uppercase tracking-wider">Progreso:</span>
+                    <div class="w-36 bg-slate-200 rounded-full h-3 overflow-hidden p-0.5">
+                        <div id="progress-bar" class="bg-gradient-to-r from-[#612523] to-amber-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="progress-text" class="text-xs font-extrabold text-[#612523]">0%</span>
+                </div>
+            </div>
+
+            <!-- Matriz Horizontal Interactiva Minimalista Elegante -->
+            <div class="overflow-x-auto border border-slate-200 rounded-2xl shadow-inner custom-scrollbar bg-white">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-[#612523] via-[#521d1b] to-[#401413] text-white font-bold">
+                            <th class="p-3.5 border-r border-amber-900/40 sticky left-0 bg-[#612523] z-20 w-28 text-center text-amber-200 shadow-md">Área / Fila</th>
+                            <th class="p-3.5 text-center border-r border-amber-900/30 min-w-[135px]">CB<br><span class="font-normal text-[10px] text-amber-200/80">Biologica</span></th>
+                            <th class="p-3.5 text-center border-r border-amber-900/30 min-w-[135px]">CP<br><span class="font-normal text-[10px] text-amber-200/80">Computacion</span></th>
+                            <th class="p-3.5 text-center border-r border-amber-900/30 min-w-[135px]">C<br><span class="font-normal text-[10px] text-amber-200/80">Comercial</span></th>
+                            <th class="p-3.5 text-center border-r border-amber-900/30 min-w-[135px]">E<br><span class="font-normal text-[10px] text-amber-200/80">Ejecutivas</span></th>
+                            <th class="p-3.5 text-center border-r border-amber-900/30 min-w-[135px]">P<br><span class="font-normal text-[10px] text-amber-200/80">Persuasivas</span></th>
+                            <th class="p-3.5 text-center border-r border-amber-900/30 min-w-[135px]">H<br><span class="font-normal text-[10px] text-amber-200/80">Humanistica</span></th>
+                            <th class="p-3.5 text-center border-r border-amber-900/30 min-w-[135px]">A<br><span class="font-normal text-[10px] text-amber-200/80">Artistica</span></th>
+                            <th class="p-3.5 text-center bg-[#401413] min-w-[100px] font-extrabold text-amber-300 border-l border-amber-900/50">Puntaje Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="thurstone-matrix-body" class="divide-y divide-slate-100">
+                        <!-- Generado dinámicamente por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex justify-between pt-6 mt-6 border-t border-slate-100">
+                <button type="button" onclick="volverPaso(2)" class="px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-all">Volver</button>
+                <button type="button" onclick="calcularResultados()" class="bg-gradient-to-r from-[#612523] to-[#401413] hover:from-[#7a302e] hover:to-[#501918] text-white font-bold px-8 py-3 rounded-xl text-sm transition-all shadow-lg hover:shadow-xl flex items-center space-x-2">
+                    <span>Calcular Resultados y Perfil</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- PASO 4: Resultados y Perfil Gráfico UCYT -->
+        <section id="step-4" class="hidden bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-6 sm:p-10 max-w-5xl mx-auto">
+            <div class="hidden print-only mb-6 text-center border-b-2 border-[#612523] pb-4">
+                <h1 class="text-xl font-bold text-[#612523]">UNIVERSIDAD NICARAGÜENSE DE CIENCIA Y TECNOLOGÍA (UCYT)</h1>
+                <p class="text-sm font-semibold text-slate-700">INVENTARIO DE INTERESES VOCACIONALES DE THURSTONE</p>
+                <p class="text-xs text-slate-500">Reporte Oficial de Perfil Vocacional e Intereses Profesionales</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 border-b border-slate-100 pb-5 no-print gap-4">
+                <div>
+                    <span class="text-xs font-extrabold text-[#612523] uppercase tracking-wider bg-red-50 px-3 py-1 rounded-full border border-red-100">Paso 4 de 4</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">Perfil de Intereses Vocacionales</h2>
+                    <p class="text-sm text-slate-500 mt-1">Análisis cuantitativo de resultados y sugerencias profesionales.</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all flex items-center space-x-2 shadow-md">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>Imprimir / PDF</span>
+                    </button>
+                    <button onclick="reiniciarTest()" class="border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-bold px-5 py-2.5 rounded-xl transition-all">Nuevo Test</button>
+                </div>
+            </div>
+
+            <!-- Ficha del Estudiante -->
+            <div class="bg-gradient-to-r from-red-50/60 to-amber-50/40 p-5 rounded-2xl border border-red-100/80 mb-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                <div><span class="text-slate-500 font-semibold block uppercase">Estudiante:</span><strong id="res-nombre" class="text-slate-900 text-sm font-bold"></strong></div>
+                <div><span class="text-slate-500 font-semibold block uppercase">Edad / Sexo:</span><strong id="res-edads" class="text-slate-900 text-sm font-bold"></strong></div>
+                <div><span class="text-slate-500 font-semibold block uppercase">Curso de Interés:</span><strong id="res-curso" class="text-slate-900 text-sm font-bold"></strong></div>
+                <div><span class="text-slate-500 font-semibold block uppercase">Fecha Nacimiento:</span><strong id="res-fechanac" class="text-slate-900 text-sm font-bold"></strong></div>
+            </div>
+
+            <!-- Gráfico del Perfil Vocacional -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm mb-8 relative h-80 sm:h-96">
+                <canvas id="thurstoneChart"></canvas>
+            </div>
+
+            <!-- Puntajes Directos por Área -->
+            <div class="mb-8">
+                <h3 class="text-xs font-extrabold text-[#612523] uppercase tracking-wider mb-3">Puntuaciones Obtenidas por Área</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="puntajes-grid">
+                </div>
+            </div>
+
+            <!-- Recomendaciones de Carreras -->
+            <div class="bg-gradient-to-br from-amber-50 to-red-50/30 border border-amber-200/80 rounded-2xl p-6 mb-6 shadow-sm">
+                <h3 class="text-sm font-bold text-[#612523] uppercase tracking-wider mb-2 flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Áreas Vocacionales Predominantes y Sugerencias de Carreras UCYT</span>
+                </h3>
+                <p class="text-xs text-slate-600 mb-4">De acuerdo a sus puntuaciones más altas, se presentan las 3 áreas con mayor preferencia vocacional y sus correspondientes ofertas profesionales:</p>
+                <div id="recomendaciones-carreras" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-700">
+                </div>
+            </div>
+
+            <!-- Nota Metodológica -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 space-y-1">
+                <p class="font-bold text-slate-800">Interpretación del Método Thurstone:</p>
+                <p>Las puntuaciones reflejan la preferencia relativa del evaluado en cada uno de los campos profesionales en una escala estandarizada, calculadas mediante la sumatoria horizontal de respuestas 'b' y vertical de respuestas 'a'.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Institucional -->
+    <footer class="bg-white/90 backdrop-blur-md border-t border-amber-900/10 py-5 mt-12 no-print text-center text-xs text-slate-600 relative z-10">
+        <p class="font-semibold text-[#612523]">Universidad Nicaragüense de Ciencia y Tecnología (UCYT)</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Dirección de Admisión y Orientación Vocacional • Todos los derechos reservados</p>
+    </footer>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        const categorias = [
+            { 
+                id: 0, code: 'CB', name: 'Ciencias Biologicas', 
+                carreras: ['Psicologia'] 
+            },
+            { 
+                id: 1, code: 'CP', name: 'Computacion', 
+                carreras: ['Ingenieria en sistemas', 'Excel', 'Ofimatica' ] 
+            },
+            { 
+                id: 2, code: 'C', name: 'Comercial', 
+                carreras: ['Mercadeo', 'Administracion de empresas', 'Relaciones Internacionales', 'Contabilidad', 'Contaduria Privada'] 
+            },
+            { 
+                id: 3, code: 'E', name: 'Ejecutivas', 
+                carreras: ['Derecho', 'Psicologia', 'Contabilidad', 'Administracion de empresas', 'Diseño Grafico', 'Turismo y administracion Hotelera', 'Relaciones Publicas', 'Guia de Turismo', 'Administracion de PYMES'] 
+            },
+            { 
+                id: 4, code: 'P', name: 'Persuasivas', 
+                carreras: ['Comunicacion Social', 'Psicologia', 'Derecho', 'Periodismo'] 
+            },
+            { 
+                id: 5, code: 'H', name: 'Humanistica', 
+                carreras: ['Psicologia'] 
+            },
+            { 
+                id: 6, code: 'A', name: 'Artistica', 
+                carreras: ['Diseno Grafico'] 
+            }
+        ];
+
+        const matrizPares = [
+            [
+                {a: "Atencion Clinica", b: "Comunicador"},
+                {a: "Abogado", b: "Psicologo"},
+                {a: "Operaciones y logistica", b: "Consultoria"},
+                {a: "Desarrollo de productos", b: "Emprendimiento"},
+                {a: "Creacion de Documentos", b: "Servidor Exterior"},
+                {a: "Estado Financiero", b: "Diseño de ruta Turistica"},
+                {a: "Analista", b: "Gestor de redes"}
+            ],
+            [
+                {a: "Recursos Humanos", b: "Interprete"},
+                {a: "Vendedor", b: "Diseño Web"},
+                {a: "Periodismo", b: "Editor"},
+                {a: "Contador", b: "Gestor de Redes"},
+                {a: "Diseño Web", b: "Medios de comunicacion"},
+                {a: "Mercadeo", b: "Redes"},
+                {a: "Seleccion de personal", b: "Consultoria"}
+            ],
+            [
+                {a: "Diseño Digital", b: "Contador"},
+                {a: "Funcionario Publico", b: "Calculo y Nominas"},
+                {a: "Estrategia Comercial", b: "Posicionador de Marcas"},
+                {a: "Analista", b: "Periodismo"},
+                {a: "Gestor del Talento Humano", b: "Marketing Digital"},
+                {a: "Comunicador", b: "Administrador"},
+                {a: "Organizador de Evento", b: "Vendedor"}
+            ],
+            [
+                {a: "Creacion de Documento", b: "Editor de videos"},
+                {a: "Marketing Digital", b: "Comunicador"},
+                {a: "Calculo", b: "Inteligencia Artificial"},
+                {a: "Gestion de Hospedaje", b: "Computacion"},
+                {a: "Cyberseguridad", b: "Analista de Datos"},
+                {a: "Recursos Humanos", b: "Operaciones y Logistica"},
+                {a: "Embajador", b: "Vocacion de Servicio"}
+            ],
+            [
+                {a: "Administrador de empresa", b: "Seleccion de Personal"},
+                {a: "Vocacion de Servicios", b: "Analista de Datos"},
+                {a: "Diseño Digital", b: "Gestion de Datos"},
+                {a: "Turismo Sostenible", b: "Relaciones Publicas"},
+                {a: "Gestion de Datos", b: "Calculo"},
+                {a: "Gestion Financiera", b: "Redes"},
+                {a: "Editor de videos", b: "Consultoria Juridica"}
+            ],
+            [
+                {a: "Investigador", b: "Embajador"},
+                {a: "Base de datos", b: "Periodismo"},
+                {a: "Interprete", b: "Calculo y nominas"},
+                {a: "Consultoria Politica", b: "Relaciones Publicas"},
+                {a: "Asesor Legal", b: "matematica"},
+                {a: "Atencion Clinica", b: "Cyberseguridad"},
+                {a: "Servicio Exterior", b: "Estrategia Comercial"}
+            ],
+            [
+                {a: "Gestion de Datos", b: "Turismo Sostenible"},
+                {a: "Organizador de eventos", b: "Contador"},
+                {a: "Consultoria Juridica", b: "Vocacion de Servicio"},
+                {a: "Calculo y Nominas", b: "Seleccion de personal"},
+                {a: "Diseño Digital", b: "Periodismo"},
+                {a: "Relaciones Publicas", b: "Auditoria Contable"},
+                {a: "Computacion", b: "Creacion de Documentos"}
+            ]
+        ];
+
+        let userSelections = Array(7).fill(0).map(() => Array(7).fill(null));
+        let chartInstance = null;
+
+        function irInstrucciones() {
+            const nombre = document.getElementById('nombre').value.trim();
+            if (!nombre) {
+                alert('Por favor ingrese su nombre completo.');
+                return;
+            }
+            document.getElementById('step-1').classList.add('hidden');
+            document.getElementById('step-2').classList.remove('hidden');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function volverPaso(paso) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`step-${paso}`).classList.remove('hidden');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function iniciarCuestionario() {
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-3').classList.remove('hidden');
+            renderMatriz();
+            actualizarProgreso();
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function obtenerPuntajesActuales() {
+            let puntajes = Array(7).fill(0);
+            for (let k = 0; k < 7; k++) {
+                let sumaColA = 0;
+                let sumaFilaB = 0;
+
+                for (let i = 0; i < 7; i++) {
+                    const sel = userSelections[i][k];
+                    if (sel === 'a' || sel === 'both') sumaColA++;
+                }
+
+                for (let j = 0; j < 7; j++) {
+                    const sel = userSelections[k][j];
+                    if (sel === 'b' || sel === 'both') sumaFilaB++;
+                }
+
+                puntajes[k] = sumaColA + sumaFilaB;
+            }
+            return puntajes;
+        }
+
+        function renderMatriz() {
+            const tbody = document.getElementById('thurstone-matrix-body');
+            tbody.innerHTML = '';
+            const puntajesParciales = obtenerPuntajesActuales();
+
+            for (let i = 0; i < 7; i++) {
+                const tr = document.createElement('tr');
+                tr.className = i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+
+                const tdRowHeader = document.createElement('td');
+                tdRowHeader.className = 'p-3 font-bold text-[#612523] border-r border-slate-200 sticky left-0 bg-inherit z-10 text-xs text-center shadow-sm';
+                tdRowHeader.innerHTML = `<span class="text-sm font-extrabold text-[#612523]">${categorias[i].code}</span><br><span class='font-normal text-[10px] text-slate-500'>Fila ${i+1}</span>`;
+                tr.appendChild(tdRowHeader);
+
+                for (let j = 0; j < 7; j++) {
+                    const td = document.createElement('td');
+                    td.className = 'p-2 border-r border-slate-200 text-center align-middle';
+
+                    const par = matrizPares[i][j];
+                    const sel = userSelections[i][j];
+
+                    const aSelected = sel === 'a' || sel === 'both' ? 'selected' : '';
+                    const bSelected = sel === 'b' || sel === 'both' ? 'selected' : '';
+                    const xSelected = sel === 'x' ? 'selected' : '';
+
+                    td.innerHTML = `
+                        <div class="flex flex-col space-y-1.5 p-2 rounded-xl border border-slate-200/80 bg-white shadow-2xs hover:border-amber-900/30 transition-all text-[11px]">
+                            <div class="text-left font-semibold text-slate-800 leading-tight truncate" title="${par.a}">
+                                <span class="text-[#612523] font-extrabold">a.</span> ${par.a}
+                            </div>
+                            <div class="text-left font-semibold text-slate-800 leading-tight truncate" title="${par.b}">
+                                <span class="text-[#612523] font-extrabold">b.</span> ${par.b}
+                            </div>
+                            <div class="flex items-center justify-center space-x-1.5 pt-1.5 border-t border-slate-100">
+                                <span class="circle-select ${aSelected}" onclick="seleccionarOpcion(${i}, ${j}, 'a')" title="Prefiere a">a</span>
+                                <span class="circle-select ${bSelected}" onclick="seleccionarOpcion(${i}, ${j}, 'b')" title="Prefiere b">b</span>
+                                <span class="x-select ${xSelected}" onclick="seleccionarOpcion(${i}, ${j}, 'x')" title="No le gusta ninguna">X</span>
+                            </div>
+                        </div>
+                    `;
+                    tr.appendChild(td);
+                }
+
+                const tdTotalFila = document.createElement('td');
+                tdTotalFila.className = 'p-3 border-l-2 border-[#612523] text-center bg-red-50/50 align-middle font-bold text-sm text-[#612523]';
+                tdTotalFila.innerHTML = `
+                    <div class="bg-white border border-red-200/80 rounded-xl p-2 shadow-2xs">
+                        <span class="block text-[10px] text-slate-500 font-bold uppercase">${categorias[i].code}</span>
+                        <span class="text-lg font-black text-[#612523]">${puntajesParciales[i]}</span>
+                        <span class="block text-[9px] text-slate-400">/ 14</span>
+                    </div>
+                `;
+                tr.appendChild(tdTotalFila);
+
+                tbody.appendChild(tr);
+            }
+        }
+
+        function seleccionarOpcion(i, j, tipo) {
+            const actual = userSelections[i][j];
+            if (tipo === 'x') {
+                userSelections[i][j] = actual === 'x' ? null : 'x';
+            } else if (tipo === 'a') {
+                if (actual === 'a') userSelections[i][j] = null;
+                else if (actual === 'b') userSelections[i][j] = 'both';
+                else if (actual === 'both') userSelections[i][j] = 'b';
+                else userSelections[i][j] = 'a';
+            } else if (tipo === 'b') {
+                if (actual === 'b') userSelections[i][j] = null;
+                else if (actual === 'a') userSelections[i][j] = 'both';
+                else if (actual === 'both') userSelections[i][j] = 'a';
+                else userSelections[i][j] = 'b';
+            }
+            renderMatriz();
+            actualizarProgreso();
+        }
+
+        function actualizarProgreso() {
+            let totalPairs = 49;
+            let respondidos = 0;
+            for (let i = 0; i < 7; i++) {
+                for (let j = 0; j < 7; j++) {
+                    if (userSelections[i][j] !== null) {
+                        respondidos++;
+                    }
+                }
+            }
+            const porcentaje = Math.round((respondidos / totalPairs) * 100);
+            document.getElementById('progress-bar').style.width = porcentaje + '%';
+            document.getElementById('progress-text').innerText = porcentaje + '%';
+        }
+
+        function calcularResultados() {
+            let puntajes = obtenerPuntajesActuales();
+
+            document.getElementById('step-3').classList.add('hidden');
+            document.getElementById('step-4').classList.remove('hidden');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+
+            document.getElementById('res-nombre').innerText = document.getElementById('nombre').value;
+            document.getElementById('res-edads').innerText = `${document.getElementById('edad').value} años / ${document.getElementById('sexo').value}`;
+            document.getElementById('res-curso').innerText = document.getElementById('curso_escogido').value || 'No especificado';
+            document.getElementById('res-fechanac').innerText = document.getElementById('fecha_nac').value || 'N/D';
+
+            const gridPuntajes = document.getElementById('puntajes-grid');
+            gridPuntajes.innerHTML = '';
+            categorias.forEach((cat, idx) => {
+                const div = document.createElement('div');
+                div.className = 'bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center shadow-2xs';
+                div.innerHTML = `
+                    <span class="text-xs font-bold text-[#612523] block">${cat.code}</span>
+                    <span class="text-[11px] text-slate-500 truncate block font-medium">${cat.name}</span>
+                    <strong class="text-xl font-black text-slate-900 mt-1 block">${puntajes[idx]}</strong>
+                `;
+                gridPuntajes.appendChild(div);
+            });
+
+            // Seleccionar las 3 mejores áreas con mayor puntaje
+            let areasOrdenadas = categorias.map((cat, idx) => ({ ...cat, puntaje: puntajes[idx] }))
+                                            .sort((a, b) => b.puntaje - a.puntaje);
+            
+            let topAreas = areasOrdenadas.slice(0, 3);
+
+            const contenedorRecomendaciones = document.getElementById('recomendaciones-carreras');
+            contenedorRecomendaciones.innerHTML = '';
+
+            let textoCarrerasSugeridas = "";
+            topAreas.forEach(area => {
+                const divCard = document.createElement('div');
+                divCard.className = 'bg-white p-4 rounded-xl border border-amber-200/80 shadow-2xs flex flex-col justify-between';
+                divCard.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <strong class="text-[#612523] font-bold text-sm">${area.name} (${area.code})</strong>
+                            <span class="bg-amber-100 text-[#612523] font-bold px-2 py-0.5 rounded-full text-[10px]">${area.puntaje} pts</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 leading-relaxed font-medium">
+                            ${area.carreras.slice(0, 8).join(', ')}${area.carreras.length > 8 ? '...' : ''}
+                        </p>
+                    </div>
+                `;
+                contenedorRecomendaciones.appendChild(divCard);
+                textoCarrerasSugeridas += `${area.name}: ${area.carreras.slice(0, 5).join(', ')}. `;
+            });
+
+            enviarResultadosAlBackend(puntajes, textoCarrerasSugeridas);
+
+            const ctx = document.getElementById('thurstoneChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: categorias.map(c => `${c.code} (${c.name})`),
+                    datasets: [{
+                        label: 'Puntaje de Interés',
+                        data: puntajes,
+                        backgroundColor: '#612523',
+                        borderColor: '#401413',
+                        borderWidth: 1.5,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 14,
+                            ticks: { stepSize: 2, font: { family: 'Plus Jakarta Sans', weight: '600' } }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 10, weight: '600' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function enviarResultadosAlBackend(puntajesArray, carrerasSugeridasTexto) {
+            const datosEnvio = {
+                nombre: document.getElementById('nombre').value,
+                edad: document.getElementById('edad').value,
+                sexo: document.getElementById('sexo').value,
+                curso: document.getElementById('curso_escogido').value,
+                puntajes: puntajesArray.map((p, idx) => `${categorias[idx].code}: ${p}`),
+                carreras: carrerasSugeridasTexto
+            };
+
+            const urlAppScript = "https://script.google.com/macros/s/AKfycbxZO6O0SD7NPi81sOiRDlDV5uXwpPR_2xn7O1MOOnwWV1KJyfS7aVa0taWvfJnZc42t/exec";
+
+            fetch(urlAppScript, {
+                method: "POST",
+                mode: "no-cors",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(datosEnvio)
+            })
+            .then(() => {
+                console.log("Datos enviados correctamente al servidor institucional UCYT.");
+            })
+            .catch(error => {
+                console.error("Error al enviar datos:", error);
+            });
+        }
+
+        function reiniciarTest() {
+            userSelections = Array(7).fill(0).map(() => Array(7).fill(null));
+            document.getElementById('form-datos').reset();
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('step-1').classList.remove('hidden');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+    </script>
+</body>
+</html>
